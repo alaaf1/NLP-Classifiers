@@ -1,0 +1,13 @@
+data:
+  sentiment140:
+    path: data/raw/sentiment140.csv
+    sample_frac: 1.0        # set to 0.1 for quick local runs
+    random_state: 42
+  amazon:
+    path: data/raw/amazon.csv
+    sample_frac: 1.0
+    random_state: 42
+
+split:
+  test_size: 0.2
+  random_state: 42

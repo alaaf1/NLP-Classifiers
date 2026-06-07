@@ -1,0 +1,5 @@
+remove_stopwords: true
+use_stemming: false
+use_lemmatization: true
+min_token_length: 2
+preserve_negations: true
