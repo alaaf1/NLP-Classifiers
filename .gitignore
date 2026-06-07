@@ -1,0 +1,34 @@
+# Data — tracked by DVC not git
+data/raw/
+data/processed/
+models/
+reports/
+!data/**/*.dvc
+
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.eggs/
+*.egg-info/
+dist/
+build/
+
+# Hydra outputs
+outputs/
+.hydra/
+
+# MLflow local runs
+mlruns/
+
+# Env
+.env
+*.env
+
+# IDE
+.vscode/
+.idea/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
