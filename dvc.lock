@@ -1,0 +1,170 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/raw/amazon.csv
+      hash: md5
+      md5: c3c950ae0be8b0736477c89d052d33fd
+      size: 300904694
+    - path: data/raw/sentiment140.csv
+      hash: md5
+      md5: df952449d6f9b5f9fdfe3fc53ddef7ca
+      size: 238803811
+    - path: src/data_loader.py
+      hash: md5
+      md5: 6a265d10aa0e0ea93f8c433d2471ad91
+      size: 3254
+    - path: src/prepare.py
+      hash: md5
+      md5: ba988b54d2eb840965a76d46dfe29042
+      size: 2809
+    - path: src/preprocessing/text_preprocessor.py
+      hash: md5
+      md5: 93c57d412bfdf1c16d9bbd83e92567d2
+      size: 5433
+    params:
+      configs/data.yaml:
+        data:
+          sentiment140:
+            path: data/raw/sentiment140.csv
+            sample_frac: 1.0
+            random_state: 42
+          amazon:
+            path: data/raw/amazon.csv
+            sample_frac: 1.0
+            random_state: 42
+        split:
+          test_size: 0.2
+          random_state: 42
+      configs/preprocessing.yaml:
+        min_token_length: 2
+        preserve_negations: true
+        remove_stopwords: true
+        use_lemmatization: true
+        use_stemming: false
+    outs:
+    - path: data/processed/amazon_test.parquet
+      hash: md5
+      md5: adac9602a0bad7ff2de83d6059a1aad8
+      size: 15927438
+    - path: data/processed/amazon_train.parquet
+      hash: md5
+      md5: 14ebe28411f6f61937262dbeb0865408
+      size: 63796495
+    - path: data/processed/sentiment140_test.parquet
+      hash: md5
+      md5: 4941a4a0d4fb61423d0e781c78a20013
+      size: 9930624
+    - path: data/processed/sentiment140_train.parquet
+      hash: md5
+      md5: 50c723d6872368aacb8b032ec941b32a
+      size: 39595499
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/raw/amazon.csv
+      hash: md5
+      md5: c3c950ae0be8b0736477c89d052d33fd
+      size: 300904694
+    - path: data/raw/sentiment140.csv
+      hash: md5
+      md5: df952449d6f9b5f9fdfe3fc53ddef7ca
+      size: 238803811
+    - path: src/data_loader.py
+      hash: md5
+      md5: 6a265d10aa0e0ea93f8c433d2471ad91
+      size: 3254
+    - path: src/preprocessing/text_preprocessor.py
+      hash: md5
+      md5: 93c57d412bfdf1c16d9bbd83e92567d2
+      size: 5433
+    - path: src/train.py
+      hash: md5
+      md5: 2f90c9ed40dc0e79021261b84faef806
+      size: 7928
+    - path: src/vectorizers.py
+      hash: md5
+      md5: d78b1c60de363e6ee8248ee8c49b3969
+      size: 898
+    params:
+      configs/data.yaml:
+        split:
+          test_size: 0.2
+          random_state: 42
+      configs/train.yaml:
+        dataset: sentiment140
+        model:
+          max_iter: 1000
+          n_jobs: -1
+          random_state: 42
+        use_stemming: false
+        vectorizer: tfidf
+    outs:
+    - path: models/sentiment140_tfidf_model.pkl
+      hash: md5
+      md5: 39e23844b36c40970e84ac61c9f4dd34
+      size: 200735
+    - path: models/sentiment140_tfidf_vectorizer.pkl
+      hash: md5
+      md5: 9d36880c9eae0de2a6084c7b8936c7f0
+      size: 908789
+  build_index:
+    cmd: python src/build_index.py
+    deps:
+    - path: data/raw/amazon.csv
+      hash: md5
+      md5: c3c950ae0be8b0736477c89d052d33fd
+      size: 300904694
+    - path: data/raw/sentiment140.csv
+      hash: md5
+      md5: df952449d6f9b5f9fdfe3fc53ddef7ca
+      size: 238803811
+    - path: src/build_index.py
+      hash: md5
+      md5: 81ba97bc40c1a8489019784ae073cda8
+      size: 2633
+    - path: src/preprocessing/text_preprocessor.py
+      hash: md5
+      md5: 93c57d412bfdf1c16d9bbd83e92567d2
+      size: 5433
+    - path: src/search/bm25_engine.py
+      hash: md5
+      md5: 18f1e9f2fd9857f2a450932b96e1fac7
+      size: 8635
+    params:
+      configs/train.yaml:
+        dataset: sentiment140
+    outs:
+    - path: models/amazon_bm25_index.pkl
+      hash: md5
+      md5: ce3b0d868335daffef8f2868ee8b0493
+      size: 511397252
+    - path: models/sentiment140_bm25_index.pkl
+      hash: md5
+      md5: 493c2aa366ed3fbeb5264f8803ecfb75
+      size: 314205394
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+    - path: models/sentiment140_tfidf_model.pkl
+      hash: md5
+      md5: 39e23844b36c40970e84ac61c9f4dd34
+      size: 200735
+    - path: models/sentiment140_tfidf_vectorizer.pkl
+      hash: md5
+      md5: 9d36880c9eae0de2a6084c7b8936c7f0
+      size: 908789
+    - path: src/evaluate.py
+      hash: md5
+      md5: f19e151deac9bff3aee7f1ff312074bf
+      size: 3398
+    outs:
+    - path: reports/confusion_matrix.json
+      hash: md5
+      md5: fad270242e55eb6adc5dc6754ce68747
+      size: 357
+    - path: reports/metrics.json
+      hash: md5
+      md5: a0d4ff3df3480177cbad544af1848355
+      size: 237
