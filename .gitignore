@@ -1,9 +1,13 @@
 # Data — tracked by DVC not git
 data/raw/
 data/processed/
-models/
-reports/
 !data/**/*.dvc
+
+models/
+!models/*.dvc
+
+reports/
+!reports/*.dvc
 
 
 # Python

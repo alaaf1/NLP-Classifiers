@@ -1,0 +1,6 @@
+[core]
+    remote = dagshub
+    autostage = true
+
+[remote "dagshub"]
+    url = https://dagshub.com/<YOUR_USERNAME>/nlp_lab1.dvc

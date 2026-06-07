@@ -1,0 +1,31 @@
+# params.yaml
+# dvc params diff compares these across commits.
+# dvc exp run --set-param train.vectorizer=bow runs a param sweep.
+
+prepare:
+  dataset: sentiment140     # which dataset to prepare in this run
+
+train:
+  dataset: sentiment140
+  vectorizer: bow           # bow | tfidf
+  use_stemming: true        # if true, lemmatization is disabled automatically
+
+  model:
+    max_iter: 1000
+    n_jobs: -1
+    random_state: 42
+
+  split:
+    test_size: 0.2
+    random_state: 42
+
+  vectorizer_params:
+    bow:
+      max_features: 25000
+    tfidf:
+      max_features: 25000
+      sublinear_tf: true
+
+  mlflow:
+    tracking_uri: https://dagshub.com/alaaf1/NLP-Classifiers.mlflow
+    experiment_name: NLP_LAB1

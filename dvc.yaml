@@ -1,0 +1,102 @@
+# dvc.yaml
+# Run the full pipeline: dvc repro
+# Run one stage:         dvc repro train
+# Visualize DAG:         dvc dag
+
+stages:
+
+  # ── Stage 1: Download raw data ────────────────────────────────────────────
+  # DVC tracks the output files via .dvc/cache — no re-download if unchanged.
+  # If you already have data locally, skip this stage and just run dvc add.
+ # download:
+  #  cmd: python scripts/download_data.py
+  #  deps:
+   #   - scripts/download_data.py
+    #outs:
+     # - data/raw/sentiment140.csv:
+      #    cache: true
+      #- data/raw/amazon.csv:
+       #   cache: true
+
+  # ── Stage 2: Preprocess + split ───────────────────────────────────────────
+  # Writes train/test splits as parquet so downstream stages share the same split.
+
+  prepare:
+      cmd: python src/prepare.py
+      params:
+          - configs/data.yaml:
+                - data
+                - split
+          - configs/preprocessing.yaml:
+      deps:
+          - src/prepare.py
+          - src/data_loader.py
+          - src/preprocessing/text_preprocessor.py
+          - data/raw/sentiment140.csv
+          - data/raw/amazon.csv
+      outs:
+          - data/processed/sentiment140_train.parquet
+          - data/processed/sentiment140_test.parquet
+          - data/processed/amazon_train.parquet
+          - data/processed/amazon_test.parquet
+
+
+  # ── Stage 3: Train classifier ─────────────────────────────────────────────
+  # Parameterised so dvc exp run --set-param train.vectorizer=bow
+  # creates a separate experiment branch automatically.
+
+  train:
+    cmd: python src/train.py
+    params:
+      - configs/train.yaml:
+          - dataset
+          - vectorizer
+          - use_stemming
+          - model
+      - configs/data.yaml:
+          - split
+
+    deps:
+      - src/train.py
+      - src/vectorizers.py
+      - src/data_loader.py
+      - src/preprocessing/text_preprocessor.py
+      - data/raw/sentiment140.csv
+      - data/raw/amazon.csv
+    outs:
+      - models/sentiment140_tfidf_model.pkl:
+          cache: true
+      - models/sentiment140_tfidf_vectorizer.pkl:
+          cache: true
+
+  # ── Stage 4: Build BM25 search index ─────────────────────────────────────
+  build_index:
+    cmd: python src/build_index.py
+    params:
+      - configs/train.yaml:
+          - dataset
+    deps:
+      - src/build_index.py
+      - src/search/bm25_engine.py
+      - src/preprocessing/text_preprocessor.py
+      - data/raw/sentiment140.csv
+      - data/raw/amazon.csv
+    outs:
+      - models/sentiment140_bm25_index.pkl:
+          cache: true
+      - models/amazon_bm25_index.pkl:
+          cache: true
+
+  # ── Stage 5: Evaluate all experiments ────────────────────────────────────
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - models/sentiment140_tfidf_model.pkl
+      - models/sentiment140_tfidf_vectorizer.pkl
+    metrics:
+      - reports/metrics.json:
+          cache: false          # not cached — always regenerated for comparison
+    plots:
+      - reports/confusion_matrix.json:
+          cache: false
